@@ -50,7 +50,11 @@ const esquemaEnv = z.object({
   WEBHOOK_URL_BASE: z.string().url("WEBHOOK_URL_BASE deve ser uma URL válida"),
 
   // Canal externo pra alertas operacionais (queda do WhatsApp): POST JSON
-  ALERTA_WEBHOOK_URL: z.string().url("ALERTA_WEBHOOK_URL deve ser uma URL válida").optional()
+  ALERTA_WEBHOOK_URL: z.string().url("ALERTA_WEBHOOK_URL deve ser uma URL válida").optional(),
+
+  // Feeling Hub (opcional): publica os alertas na linha do tempo do cliente
+  FEELING_HUB_URL: z.string().url("FEELING_HUB_URL deve ser uma URL válida").optional(),
+  FEELING_HUB_API_KEY: z.string().min(1).optional()
 });
 
 function carregarEnv() {
@@ -128,6 +132,11 @@ const config = {
 
   alertas: {
     webhookUrl: env.ALERTA_WEBHOOK_URL ?? null
+  },
+
+  feelingHub: {
+    url: env.FEELING_HUB_URL?.replace(/\/+$/, "") ?? null,
+    apiKey: env.FEELING_HUB_API_KEY ?? null
   }
 };
 

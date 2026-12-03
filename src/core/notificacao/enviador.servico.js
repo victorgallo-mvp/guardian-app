@@ -1,5 +1,6 @@
 import { clienteEvolutionPadrao } from "../../infra/evolution-client.js";
 import { construirMensagemNotificacao } from "./construtor-mensagem.js";
+import { publicarAlertaNoHub } from "./publicador-hub.servico.js";
 import Notificacao from "../../dominio/notificacao.modelo.js";
 import { registrarNotificacaoEnviada } from "../contexto/memoria-grupo.servico.js";
 import config from "../../config/index.js";
@@ -40,6 +41,9 @@ export async function enviarNotificacoes({ analiseDoc, grupo, mensagem }) {
   });
 
   await registrarNotificacaoEnviada(grupo._id);
+
+  // Destino secundário: não espera nem falha junto (o publicador nunca lança).
+  void publicarAlertaNoHub({ analise: analiseDoc, grupo, notificacao });
 
   return [notificacao];
 }

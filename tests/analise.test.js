@@ -31,7 +31,8 @@ describe("analise.servico.executarAnalise", () => {
 
     expect(r.valido).toBe(true);
     expect(r.resultado.gatilho).toBe("urgencia_explicita");
-    expect(criar.mock.calls[0][0].output_config).toEqual({ effort: "low" });
+    // O modelo padrão é da geração 4: a chamada vai sem nível de esforço.
+    expect(criar.mock.calls[0][0].output_config).toBeUndefined();
   });
 
   it("trata recusa do modelo como análise inválida, sem lançar", async () => {

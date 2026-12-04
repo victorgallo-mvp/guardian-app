@@ -19,6 +19,14 @@ import { ErroIntegracaoExterna } from "../../shared/erros.js";
 // então o teto fica bem acima do tamanho do JSON esperado.
 const MAX_TOKENS_RESPOSTA = 4096;
 
+/**
+ * Só os modelos da geração 5 em diante recebem o nível de esforço: nos da
+ * geração 4 a chamada fica como sempre foi, pra não mudar o comportamento.
+ */
+function aceitaNivelDeEsforco(modelo) {
+  return !/^claude-[a-z]+-4-/.test(modelo);
+}
+
 /** Extrai o primeiro objeto JSON de um texto, tolerando blocos de código markdown. */
 function extrairJson(texto) {
   const semMarkdown = texto.replace(/```json|```/g, "").trim();
@@ -49,7 +57,7 @@ export async function executarAnalise({ mensagem, contexto, grupo }) {
       clienteClaude.messages.create({
         model: modeloUsado,
         max_tokens: MAX_TOKENS_RESPOSTA,
-        output_config: { effort: "low" },
+        ...(aceitaNivelDeEsforco(modeloUsado) ? { output_config: { effort: "low" } } : {}),
         messages: [{ role: "user", content: prompt }]
       }),
     {

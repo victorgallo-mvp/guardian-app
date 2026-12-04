@@ -15,7 +15,9 @@ import logger from "../../infra/logger.js";
 import { comRetry } from "../../shared/utils.js";
 import { ErroIntegracaoExterna } from "../../shared/erros.js";
 
-const MAX_TOKENS_RESPOSTA = 1024;
+// O modelo pode raciocinar antes de responder e esse raciocínio conta no limite,
+// então o teto fica bem acima do tamanho do JSON esperado.
+const MAX_TOKENS_RESPOSTA = 4096;
 
 /** Extrai o primeiro objeto JSON de um texto, tolerando blocos de código markdown. */
 function extrairJson(texto) {
@@ -47,6 +49,7 @@ export async function executarAnalise({ mensagem, contexto, grupo }) {
       clienteClaude.messages.create({
         model: modeloUsado,
         max_tokens: MAX_TOKENS_RESPOSTA,
+        output_config: { effort: "low" },
         messages: [{ role: "user", content: prompt }]
       }),
     {
@@ -63,12 +66,21 @@ export async function executarAnalise({ mensagem, contexto, grupo }) {
     throw new ErroIntegracaoExterna("Anthropic (análise)", "Falha ao executar análise profunda", erro);
   });
 
-  const textoResposta = resposta.content?.[0]?.text ?? "";
+  // A resposta pode começar com blocos de raciocínio: lê só os de texto.
+  const textoResposta = (resposta.content ?? [])
+    .filter((bloco) => bloco.type === "text")
+    .map((bloco) => bloco.text)
+    .join("");
   const custoUsd = calcularCustoUsd(
     modeloUsado,
     resposta.usage?.input_tokens ?? 0,
     resposta.usage?.output_tokens ?? 0
   );
+
+  if (resposta.stop_reason === "refusal") {
+    logger.warn("Análise profunda recusada pelo modelo", { categoria: resposta.stop_details?.category ?? null });
+    return { valido: false, motivo: "A IA recusou analisar esta mensagem", custoUsd, modeloUsado };
+  }
 
   let jsonBruto;
   try {

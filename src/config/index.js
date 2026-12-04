@@ -24,7 +24,7 @@ const esquemaEnv = z.object({
 
   ANTHROPIC_API_KEY: z.string().min(1, "ANTHROPIC_API_KEY é obrigatório"),
   MODELO_TRIAGEM: z.string().default("claude-haiku-4-5"),
-  MODELO_ANALISE: z.string().default("claude-sonnet-4-5"),
+  MODELO_ANALISE: z.string().default("claude-sonnet-5-5"),
 
   GROQ_API_KEY: z.string().optional(),
 

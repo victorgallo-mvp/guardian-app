@@ -17,7 +17,8 @@ import logger from "../../infra/logger.js";
 // latência extra — atualizar manualmente se os preços da Anthropic mudarem.
 const TABELA_PRECOS_USD_POR_MILHAO_TOKENS = {
   "claude-haiku-4-5": { entrada: 1.0, saida: 5.0 },
-  "claude-sonnet-4-5": { entrada: 3.0, saida: 15.0 }
+  "claude-sonnet-4-6": { entrada: 3.0, saida: 15.0 },
+  "claude-sonnet-5-5": { entrada: 2.0, saida: 10.0 }
 };
 
 const PRECO_PADRAO = { entrada: 3.0, saida: 15.0 };

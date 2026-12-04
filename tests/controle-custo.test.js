@@ -7,9 +7,9 @@ describe("controle-custo.calcularCustoUsd", () => {
     expect(custo).toBeCloseTo(1.0 + 5.0, 6);
   });
 
-  it("calcula o custo do Sonnet 4.5 (US$3/US$15 por milhão de tokens)", () => {
-    const custo = calcularCustoUsd("claude-sonnet-4-5", 1_000_000, 1_000_000);
-    expect(custo).toBeCloseTo(3.0 + 15.0, 6);
+  it("calcula o custo do Sonnet 5.5 (US$2/US$10 por milhão de tokens)", () => {
+    const custo = calcularCustoUsd("claude-sonnet-5-5", 1_000_000, 1_000_000);
+    expect(custo).toBeCloseTo(2.0 + 10.0, 6);
   });
 
   it("calcula proporcionalmente pra quantidades menores de tokens", () => {
@@ -19,7 +19,7 @@ describe("controle-custo.calcularCustoUsd", () => {
 
   it("usa um preço padrão pra modelos sem preço cadastrado", () => {
     const custo = calcularCustoUsd("modelo-desconhecido", 1_000_000, 1_000_000);
-    expect(custo).toBeCloseTo(3.0 + 15.0, 6);
+    expect(custo).toBeCloseTo(2.0 + 10.0, 6);
   });
 
   it("retorna zero quando não há tokens", () => {

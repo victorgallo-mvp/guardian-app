@@ -32,7 +32,7 @@ describe("publicador-hub", () => {
     vi.unstubAllGlobals();
   });
 
-  it("monta a atividade sem os trechos da conversa", () => {
+  it("monta a atividade com explicação e recomendação", () => {
     const atividade = construirAtividadeHub({ analise, grupo, notificacao: { _id: "n1" } });
 
     expect(atividade.kind).toBe("alerta");
@@ -42,6 +42,18 @@ describe("publicador-hub", () => {
     expect(atividade.body).toContain("Ligar hoje.");
     expect(JSON.stringify(atividade)).not.toContain("vou procurar outro fornecedor");
     expect(atividade.data).toMatchObject({ gatilho: "risco_cancelamento", severidade: "critico", analise_id: "a1" });
+  });
+
+  it("envia a mensagem do cliente que originou o alerta, nunca a da equipe", () => {
+    const mensagem = { conteudo: "x".repeat(600), remetenteNome: "Carla", recebidaEm: new Date("2026-12-03T13:00:00Z"), isAgencia: false };
+
+    const { data } = construirAtividadeHub({ analise, grupo, mensagem });
+    expect(data.trecho).toHaveLength(500);
+    expect(data.trecho_autor).toBe("Carla");
+    expect(data.trecho_em).toBe("2026-12-03T13:00:00.000Z");
+
+    expect(construirAtividadeHub({ analise, grupo, mensagem: { ...mensagem, isAgencia: true } }).data.trecho).toBeUndefined();
+    expect(construirAtividadeHub({ analise, grupo, mensagem: { ...mensagem, conteudo: "" } }).data.trecho).toBeUndefined();
   });
 
   it("não chama o hub quando a integração está desligada", async () => {

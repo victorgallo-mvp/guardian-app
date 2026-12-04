@@ -9,8 +9,22 @@ import { CATALOGO_GATILHOS } from "../gatilhos/catalogo.gatilhos.js";
 import { hubHabilitado, buscarIdClienteDoGrupo, publicarAtividade } from "../../infra/feeling-hub.cliente.js";
 import logger from "../../infra/logger.js";
 
+const LIMITE_TRECHO = 500;
+
+/** Mensagem do cliente que originou o alerta, pra quem lê no hub saber o que foi pedido. */
+function trechoDoCliente(mensagem) {
+  const texto = mensagem?.conteudo?.trim();
+  if (!texto || mensagem.isAgencia === true) return {};
+
+  return {
+    trecho: texto.length > LIMITE_TRECHO ? `${texto.slice(0, LIMITE_TRECHO - 1)}…` : texto,
+    trecho_autor: mensagem.remetenteNome || null,
+    trecho_em: mensagem.recebidaEm ? new Date(mensagem.recebidaEm).toISOString() : null
+  };
+}
+
 /** Monta o corpo da atividade do hub a partir de uma análise. */
-export function construirAtividadeHub({ analise, grupo, notificacao }) {
+export function construirAtividadeHub({ analise, grupo, notificacao, mensagem }) {
   const { detectado } = analise;
   const nomeGatilho = CATALOGO_GATILHOS[detectado.gatilho]?.nome ?? detectado.gatilho;
 
@@ -30,7 +44,8 @@ export function construirAtividadeHub({ analise, grupo, notificacao }) {
       grupo: grupo.nomeGrupo,
       grupo_jid: grupo.idWhatsappGrupo,
       analise_id: analise._id ? String(analise._id) : null,
-      notificacao_id: notificacao?._id ? String(notificacao._id) : null
+      notificacao_id: notificacao?._id ? String(notificacao._id) : null,
+      ...trechoDoCliente(mensagem)
     }
   };
 }
@@ -38,14 +53,14 @@ export function construirAtividadeHub({ analise, grupo, notificacao }) {
 /**
  * @returns {Promise<"desligado"|"sem_vinculo"|"publicado"|"falhou">}
  */
-export async function publicarAlertaNoHub({ analise, grupo, notificacao }) {
+export async function publicarAlertaNoHub({ analise, grupo, notificacao, mensagem }) {
   if (!hubHabilitado()) return "desligado";
 
   try {
     const idCliente = await buscarIdClienteDoGrupo(grupo.idWhatsappGrupo);
     if (!idCliente) return "sem_vinculo";
 
-    await publicarAtividade(idCliente, construirAtividadeHub({ analise, grupo, notificacao }));
+    await publicarAtividade(idCliente, construirAtividadeHub({ analise, grupo, notificacao, mensagem }));
     return "publicado";
   } catch (erro) {
     logger.warn("Falha ao publicar alerta no Feeling Hub", { grupoId: grupo._id, erro: erro.message });

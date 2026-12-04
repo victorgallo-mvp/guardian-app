@@ -43,7 +43,7 @@ export async function enviarNotificacoes({ analiseDoc, grupo, mensagem }) {
   await registrarNotificacaoEnviada(grupo._id);
 
   // Destino secundário: não espera nem falha junto (o publicador nunca lança).
-  void publicarAlertaNoHub({ analise: analiseDoc, grupo, notificacao });
+  void publicarAlertaNoHub({ analise: analiseDoc, grupo, notificacao, mensagem });
 
   return [notificacao];
 }

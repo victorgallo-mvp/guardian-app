@@ -19,7 +19,7 @@ describe("controle-custo.calcularCustoUsd", () => {
 
   it("usa um preço padrão pra modelos sem preço cadastrado", () => {
     const custo = calcularCustoUsd("modelo-desconhecido", 1_000_000, 1_000_000);
-    expect(custo).toBeCloseTo(2.0 + 10.0, 6);
+    expect(custo).toBeCloseTo(3.0 + 15.0, 6);
   });
 
   it("retorna zero quando não há tokens", () => {

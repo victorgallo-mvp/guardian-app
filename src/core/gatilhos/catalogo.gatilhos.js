@@ -16,7 +16,8 @@ export const CATALOGO_GATILHOS = {
   },
   urgencia_explicita: {
     nome: "Urgência real declarada",
-    descricao: "Cliente declara explicitamente urgência ou prazo curto",
+    descricao:
+      "Cliente declara explicitamente urgência ou prazo curto, OU pede para pausar, tirar do ar, excluir ou corrigir algo que já está no ar (anúncio, campanha, promoção, publicação), mesmo em tom calmo e sem dizer que é urgente",
     severidadePadrao: "urgente",
     aplicavelEm: ["atendimento", "vendas", "fornecedor"]
   },

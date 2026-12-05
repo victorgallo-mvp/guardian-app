@@ -27,8 +27,9 @@ Texto: "{{mensagemAtual}}"
 
 Avalie se esta mensagem, no contexto da conversa, indica algo que um
 responsável humano precisaria saber — por exemplo: insatisfação, urgência,
-pedido de atendimento humano, risco de cancelamento, oportunidade comercial,
-problema operacional, pergunta sem resposta, menção a processo legal, ou
+pedido de atendimento humano, pedido para pausar, tirar do ar ou corrigir
+algo que já está no ar (anúncio, campanha, promoção, publicação), risco de
+cancelamento, oportunidade comercial, problema operacional, pergunta sem resposta, menção a processo legal, ou
 inatividade preocupante após mensagem de cliente.
 
 Seja conservador: marque `"precisaAtencao": true` sempre que houver QUALQUER

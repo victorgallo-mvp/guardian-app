@@ -49,6 +49,22 @@ só acione esses gatilhos se a mensagem do cliente sem resposta tiver pelo menos
   isolada (ex: "Help 🥹") sem histórico prolongado de ignorância.
   Nesses casos, prefira fora_do_escopo se houver pergunta sem resposta.
 
+**Regras específicas para urgencia_explicita:**
+- Também é urgencia_explicita, com severidade "urgente": o cliente pede para
+  **pausar, tirar do ar, excluir ou desativar** algo que já está publicado ou
+  rodando (anúncio, campanha, promoção, publicação), ou aponta **erro em
+  conteúdo que já está no ar** (promoção vencida, preço, oferta ou informação
+  errada) pedindo correção. Vale mesmo em tom calmo e sem a palavra "urgente":
+  enquanto fica no ar, gasta verba ou divulga algo inválido. Esse caso não
+  depende de tempo de espera e não deve ser tratado como
+  inatividade_preocupante.
+- NÃO entra nesse caso: pedido de criar, soltar ou trocar material novo; ajuste
+  ou opinião sobre arte, vídeo ou texto ainda em aprovação (não publicado);
+  agendamento de reunião; avisos e dúvidas; pedido que a equipe já confirmou
+  ter resolvido. Na dúvida se o conteúdo já está no ar, não use esta regra.
+- Esta regra só acrescenta um caso. Continue avaliando os demais gatilhos
+  exatamente como antes.
+
 Se a mensagem não representa nenhum gatilho relevante, use severidade "info"
 e confiancaScore baixo — o sistema descarta esses casos automaticamente.
 

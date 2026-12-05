@@ -22,6 +22,7 @@ import { executarTriagem } from "./ia/triagem.servico.js";
 import { executarAnalise } from "./ia/analise.servico.js";
 import { deveGerarNotificacao } from "./gatilhos/classificador.js";
 import { enviarNotificacoes } from "./notificacao/enviador.servico.js";
+import { publicarDemandaNoHub } from "./notificacao/publicador-hub.servico.js";
 import { determinarIsAgencia, obterTreinamento } from "./ia/construtor-prompt.js";
 import { mensagemEncerraConversa } from "./filtros/encerra-conversa.filtro.js";
 
@@ -247,11 +248,18 @@ export async function processarMensagemDeGrupo(mensagemPayload) {
     precisaAtencao: triagem.precisaAtencao,
     confiancaScore: triagem.confiancaScore,
     motivoBreve: triagem.motivoBreve,
-    custoUsd: triagem.custoUsd
+    custoUsd: triagem.custoUsd,
+    demanda: triagem.demanda
   };
   await mensagem.save();
 
-  if (!triagem.precisaAtencao) return;
-
-  await executarAnaliseEDecidirNotificacao({ mensagem, contexto, grupo });
+  let notificou = false;
+  try {
+    if (triagem.precisaAtencao) {
+      ({ notificou } = await executarAnaliseEDecidirNotificacao({ mensagem, contexto, grupo }));
+    }
+  } finally {
+    // Pedido que virou alerta já chega ao hub como alerta; os demais vão como demanda.
+    if (triagem.demanda && !notificou) void publicarDemandaNoHub({ mensagem, grupo });
+  }
 }

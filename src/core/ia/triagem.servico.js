@@ -14,12 +14,20 @@ import logger from "../../infra/logger.js";
 import { comRetry } from "../../shared/utils.js";
 import { ErroIntegracaoExterna } from "../../shared/erros.js";
 
-const MAX_TOKENS_RESPOSTA = 256;
+const MAX_TOKENS_RESPOSTA = 400;
+
+export const TIPOS_DEMANDA = ["reuniao", "material", "alteracao", "duvida", "financeiro", "outro"];
 
 const esquemaResultadoTriagem = z.object({
   precisaAtencao: z.boolean(),
   confiancaScore: z.number().min(0).max(1),
-  motivoBreve: z.string().default("")
+  motivoBreve: z.string().default(""),
+  // Demanda malformada vira null: ela é um extra e não pode derrubar a triagem.
+  demanda: z
+    .object({ tipo: z.enum(TIPOS_DEMANDA), resumo: z.string().trim().min(1).max(200) })
+    .nullable()
+    .catch(null)
+    .default(null)
 });
 
 /** Extrai o primeiro objeto JSON de um texto, tolerando blocos de código markdown. */
@@ -45,7 +53,7 @@ function extrairJson(texto) {
  * @param {object} mensagem - documento da mensagem (Mongoose)
  * @param {object} contexto - janela de contexto recente do grupo
  * @param {object} grupo - documento do grupo (Mongoose)
- * @returns {Promise<{precisaAtencao: boolean, confiancaScore: number, motivoBreve: string, custoUsd: number}>}
+ * @returns {Promise<{precisaAtencao: boolean, confiancaScore: number, motivoBreve: string, demanda: {tipo: string, resumo: string}|null, custoUsd: number}>}
  */
 export async function executarTriagem({ mensagem, contexto, grupo }) {
   const prompt = await montarPromptTriagem({ mensagem, contexto, grupo });
@@ -90,6 +98,7 @@ export async function executarTriagem({ mensagem, contexto, grupo }) {
       precisaAtencao: true,
       confiancaScore: 0,
       motivoBreve: "Erro ao interpretar resposta da triagem",
+      demanda: null,
       custoUsd
     };
   }
@@ -104,6 +113,7 @@ export async function executarTriagem({ mensagem, contexto, grupo }) {
       precisaAtencao: true,
       confiancaScore: 0,
       motivoBreve: "Resultado da triagem fora do formato esperado",
+      demanda: null,
       custoUsd
     };
   }

@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import config from "../src/config/index.js";
 import { limparCacheVinculos } from "../src/infra/feeling-hub.cliente.js";
-import { construirAtividadeHub, publicarAlertaNoHub } from "../src/core/notificacao/publicador-hub.servico.js";
+import Mensagem from "../src/dominio/mensagem.modelo.js";
+import { construirAtividadeHub, construirDemandaHub, publicarAlertaNoHub, publicarDemandaNoHub } from "../src/core/notificacao/publicador-hub.servico.js";
 
 const grupo = { _id: "g1", nomeGrupo: "XPTO | FEELING MARKETING", idWhatsappGrupo: "120363000000000001@g.us" };
 const analise = {
@@ -30,6 +31,7 @@ describe("publicador-hub", () => {
   afterEach(() => {
     Object.assign(config.feelingHub, original);
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("monta a atividade com explicação e recomendação", () => {
@@ -95,5 +97,49 @@ describe("publicador-hub", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("fora do ar")));
 
     expect(await publicarAlertaNoHub({ analise, grupo })).toBe("falhou");
+  });
+
+  it("monta a demanda juntando as mensagens seguidas do mesmo pedido", () => {
+    const demanda = (resumo) => ({ tipo: "reuniao", resumo, chave: "demanda:m1" });
+    const mensagens = [
+      { conteudo: "Bom dia, conseguimos uma reunião?", remetenteNome: "Carla", recebidaEm: new Date("2026-12-07T13:00:00Z"), isAgencia: false, triagem: { demanda: demanda("Pede reunião") } },
+      { conteudo: "Pode ser quinta às 10h", remetenteNome: "Carla", recebidaEm: new Date("2026-12-07T13:02:00Z"), isAgencia: false, triagem: { demanda: demanda("Pede reunião quinta às 10h") } }
+    ];
+
+    const atividade = construirDemandaHub({ mensagens, grupo });
+
+    expect(atividade).toMatchObject({
+      kind: "demanda",
+      key: "demanda:m1",
+      title: "Pede reunião quinta às 10h",
+      body: "Bom dia, conseguimos uma reunião?\nPode ser quinta às 10h",
+      occurred_at: "2026-12-07T13:00:00.000Z"
+    });
+    expect(atividade.data).toMatchObject({ tipo: "reuniao", mensagens: 2, demanda_em: "2026-12-07T13:00:00.000Z", trecho_autor: "Carla", grupo_jid: grupo.idWhatsappGrupo });
+    expect(atividade.data.alerta_em).toBeUndefined();
+  });
+
+  it("publica a demanda reaproveitando a chave do pedido aberto pelo mesmo autor", async () => {
+    const consulta = (valor) => ({ sort: () => ({ lean: async () => valor }) });
+    const anterior = { _id: "m1", conteudo: "Conseguimos uma reunião?", remetenteNome: "Carla", recebidaEm: new Date("2026-12-07T13:00:00Z"), triagem: { demanda: { tipo: "reuniao", resumo: "Pede reunião", chave: "demanda:m1" } } };
+    const atual = { _id: "m2", remetenteJid: "5511@s.whatsapp.net", conteudo: "Quinta às 10h", remetenteNome: "Carla", recebidaEm: new Date("2026-12-07T13:02:00Z"), triagem: { demanda: { tipo: "reuniao", resumo: "Pede reunião quinta às 10h", chave: "demanda:m1" } } };
+    vi.spyOn(Mensagem, "findOne").mockReturnValue(consulta(anterior));
+    const gravar = vi.spyOn(Mensagem, "updateOne").mockResolvedValue({});
+    vi.spyOn(Mensagem, "find").mockReturnValue(consulta([anterior, atual]));
+    const fetchFalso = vi.fn().mockResolvedValueOnce(resposta(200, { id: 22 })).mockResolvedValueOnce(resposta(201, { event_id: 2 }));
+    vi.stubGlobal("fetch", fetchFalso);
+
+    expect(await publicarDemandaNoHub({ mensagem: atual, grupo })).toBe("publicado");
+
+    expect(gravar).toHaveBeenCalledWith({ _id: "m2" }, { $set: { "triagem.demanda.chave": "demanda:m1" } });
+    const corpo = JSON.parse(fetchFalso.mock.calls[1][1].body);
+    expect(corpo).toMatchObject({ kind: "demanda", key: "demanda:m1", title: "Pede reunião quinta às 10h" });
+    expect(corpo.data.mensagens).toBe(2);
+  });
+
+  it("não lança quando o envio da demanda falha", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("fora do ar")));
+
+    expect(await publicarDemandaNoHub({ mensagem: { _id: "m9", recebidaEm: new Date() }, grupo })).toBe("falhou");
   });
 });

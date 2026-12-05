@@ -14,7 +14,13 @@ const triagemSchema = new Schema(
     precisaAtencao: { type: Boolean, default: null },
     confiancaScore: { type: Number, default: null },
     motivoBreve: { type: String, default: "" },
-    custoUsd: { type: Number, default: 0 }
+    custoUsd: { type: Number, default: 0 },
+    // Pedido do cliente identificado na triagem (enviado só ao Feeling Hub).
+    // `chave` agrupa mensagens seguidas do mesmo pedido.
+    demanda: {
+      type: new Schema({ tipo: String, resumo: String, chave: String }, { _id: false }),
+      default: null
+    }
   },
   { _id: false }
 );
